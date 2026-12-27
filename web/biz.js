@@ -168,7 +168,7 @@ let busy = null, chat = [];
 const drawChat = extra => { $('chat').replaceChildren(...[...chat, ...(extra ? [extra] : [])].map(m => { const d = document.createElement('div'); d.className = m.role; d.textContent = m.content; (m.sources || []).filter(s => /^https:\/\//.test(s.url)).forEach(s => { const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; d.append(document.createElement('br'), a); }); return d; })); };
 $('ask').onsubmit = async e => {
   e.preventDefault(); const q = $('q').value.trim(); if (!q || busy) return;
-  if (Platform.local) return copy(`${summary()}\n\nהשאלה: ${q}`, 'הועתק. מדביקים בשיחה עם שאלתיאל.');
+  if (manual()) return copy(`${summary()}\n\nהשאלה: ${q}`, Platform.local ? 'הועתק. מדביקים בשיחה עם שאלתיאל.' : 'הועתק. מדביקים בשיחה חדשה ב-Claude.');
   const web = $('q-web').checked; $('qerr').textContent = ''; $('q').value = ''; chat.push({ role: 'user', content: q }); busy = new AbortController(); $('qgo').textContent = 'עונה…'; $('qstop').hidden = false; drawChat({ role: 'assistant', content: 'חושב…' });
   try {
     // בחיפוש ברשת נשלחת רק השאלה עצמה, בלי הנתונים ובלי שאר השיחה
@@ -209,6 +209,7 @@ const boot = d => {
   resetF(); loadY(); loadP();
   if (d?.f) { sel = d.sel; loadY(); Object.assign(typed, d.typed); Object.assign(cur, d.cur); Object.assign(deep, d.deep); drawTasks(); Object.entries(d.f).forEach(([i, v]) => { const e = $(i); if (e) typeof v === 'boolean' ? e.checked = v : e.value = v; }); editing = d.editing; dirty = d.dirty; pDirty = d.pDirty; $('ftitle').textContent = editing ? 'עריכת חשבונית' : 'חשבונית חדשה'; $('fcancel').hidden = !editing; drawRes(); drawP(); }
   if (Platform.local) { document.querySelectorAll('.web').forEach(x => { x.hidden = true; }); $('qgo').textContent = 'העתקה לשאלתיאל'; $('asks').textContent = 'כותבים שאלה ומעתיקים. ההעתקה כוללת את תמצית הנתונים שלכם. מדביקים בפרויקט ״שאלתיאל״ בחשבון Claude שלכם.'; }
+  else if (manual()) { document.querySelectorAll('.web').forEach(x => { x.hidden = true; }); $('qgo').textContent = 'העתקה ל-Claude'; $('asks').innerHTML = '<strong>תשובות באתר לא פעילות כרגע.</strong> כותבים שאלה, מעתיקים ומדביקים בשיחה חדשה ב-<a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>. ההעתקה כוללת את תמצית הנתונים שלכם.'; }
   kind(); drawVat(); drawTasks(); drawD(); drawDrafts(); drawRep(); route(); start();
 };
 const start = () => {

@@ -1,3 +1,5 @@
+// בלי שירות AI באתר, שאלות ומסמכים עוברים בהעתקה אל Claude
+const manual = () => Platform.local || Platform.ai === false;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => `<bdi class="n">${Number(n).toLocaleString('en', { maximumFractionDigits: 2 })} ₪</bdi>`;

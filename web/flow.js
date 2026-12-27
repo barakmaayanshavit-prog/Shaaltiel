@@ -9,10 +9,11 @@ const logHtml = id => (store.tasks[id]?.log || []).map((e, n) => {
   const body = (e.note ? `<p class="nt">${esc(e.note)}</p>` : '') + (e.v ? `<p>${esc(e.v.summary)}</p>${e.v.issues.length ? `<ul>${e.v.issues.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${e.v.next ? `<p><strong>עכשיו:</strong> ${esc(e.v.next)}</p>` : ''}` : '');
   return n ? `<details class="lg"><summary>${h}</summary>${body}</details>` : `<div class="lg ${e.v ? esc(e.v.verdict) : ''}">${h}${body}</div>`;
 }).join('');
-const evidence = s => { const id = s.id, w = working[id], loc = Platform.local; return `<details class="acc ev" id="ev-${id}" ${logHtml(id) || w || errS[id] || typed['t-' + id] || picked[id]?.length ? 'open' : ''}><summary>יש שאלה, או רוצים ששאלתיאל יבדוק מסמך?</summary><p>אפשר לשאול, או להראות: ${s.need}. לפני העלאה מסתירים תעודת זהות ומספר חשבון.</p>
+const evidence = s => { const id = s.id, w = working[id], loc = manual(), off = loc && !Platform.local; return `<details class="acc ev" id="ev-${id}" ${logHtml(id) || w || errS[id] || typed['t-' + id] || picked[id]?.length ? 'open' : ''}><summary>יש שאלה, או רוצים ששאלתיאל יבדוק מסמך?</summary><p>אפשר לשאול, או להראות: ${s.need}. לפני העלאה מסתירים תעודת זהות ומספר חשבון.</p>
+${off ? '<p><strong>הבדיקה באתר לא פעילה כרגע.</strong> מעתיקים כאן, מדביקים בשיחה חדשה ב-<a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a> ומצרפים שם את הקובץ.</p>' : ''}
 <label for="t-${id}">השאלה, או מה עשיתם</label><textarea id="t-${id}"></textarea>
-<div class="row">${loc ? `<button type="button" class="go" data-cq="${id}">העתקת השאלה לשאלתיאל</button>` : `<label class="up">צירוף קובץ<input type="file" id="u-${id}" data-up="${id}" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><button type="button" class="go" data-rv="${id}" ${w ? 'disabled' : ''}>${w ? 'בודק…' : 'שליחה לשאלתיאל'}</button>`}<button type="button" class="lnk" data-nt="${id}" ${w ? 'disabled' : ''}>שמירת הערה בלי בדיקה</button></div>
-${picked[id]?.length ? `<p>מצורף: ${esc(picked[id].map(x => x.name).join(', '))} <button type="button" class="lnk" data-uf="${id}">הסרה</button></p>` : ''}<p class="err" role="alert">${esc(errS[id] || '')}</p>${logHtml(id)}<p class="soft">${loc ? 'מדביקים בשיחה בפרויקט ״שאלתיאל״ בחשבון Claude שלכם, ומצרפים שם את הקובץ. את עיקר התשובה אפשר לשמור כאן כהערה.' : 'הקובץ נשלח לשירות AI לצורך הבדיקה ולא נשמר באתר. נשמרות ההערה והתוצאה.'}</p></details>`; };
+<div class="row">${loc ? `<button type="button" class="go" data-cq="${id}">${off ? 'העתקה לבדיקה ב-Claude' : 'העתקת השאלה לשאלתיאל'}</button>` : `<label class="up">צירוף קובץ<input type="file" id="u-${id}" data-up="${id}" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label><button type="button" class="go" data-rv="${id}" ${w ? 'disabled' : ''}>${w ? 'בודק…' : 'שליחה לשאלתיאל'}</button>`}<button type="button" class="lnk" data-nt="${id}" ${w ? 'disabled' : ''}>שמירת הערה בלי בדיקה</button></div>
+${picked[id]?.length ? `<p>מצורף: ${esc(picked[id].map(x => x.name).join(', '))} <button type="button" class="lnk" data-uf="${id}">הסרה</button></p>` : ''}<p class="err" role="alert">${esc(errS[id] || '')}</p>${logHtml(id)}<p class="soft">${off ? 'ההעתקה כוללת את השאלה ואת תמצית הנתונים. את עיקר התשובה אפשר לשמור כאן כהערה.' : loc ? 'מדביקים בשיחה בפרויקט ״שאלתיאל״ בחשבון Claude שלכם, ומצרפים שם את הקובץ. את עיקר התשובה אפשר לשמור כאן כהערה.' : 'הקובץ נשלח לשירות AI לצורך הבדיקה ולא נשמר באתר. נשמרות ההערה והתוצאה.'}</p></details>`; };
 /* חייבים או לא: תווית, הסבר, ושאלות כן/לא שקובעות אם השלב נוגע לכם */
 const needA = id => { const q = NEED[id][2], a = store.tasks[id]?.a || {}; return Object.fromEntries((q || []).map((x, n) => [n, x[2] ? x[2]() : a[n]])); };
 const needHtml = id => {
@@ -64,7 +65,7 @@ const drawTasks = () => {
 $('main').addEventListener('click', async e => {
   const d = e.target.closest?.('button')?.dataset; if (!d) return;
   if (d.to) openStep(d.to);
-  if (d.cq) copy(askText(STEP[d.cq], $('t-' + d.cq).value.trim()), 'הועתק. מדביקים בשיחה עם שאלתיאל.');
+  if (d.cq) copy(askText(STEP[d.cq], $('t-' + d.cq).value.trim()), Platform.local ? 'הועתק. מדביקים בשיחה עם שאלתיאל.' : 'הועתק. מדביקים בשיחה חדשה ב-Claude.');
   if (d.go) goTo(d.go);
   if (d.back) { deep[d.back] = false; drawSteps(d.back); $('steps-' + d.back).scrollIntoView({ block: 'start' }); }
   if (d.qa) { const x = store.tasks[d.qa] || {}, a = { ...(x.a || {}) }; a[d.qn] = d.qv; await save('tasks', d.qa, { done: false, ...x, a }); refocus(d.qa); }

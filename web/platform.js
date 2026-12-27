@@ -51,6 +51,14 @@ var Platform = { names: { a: '', b: '' }, db: null };
   Platform.review = async ({ text, context, images }) => Platform.ask({ review: true, context, messages: [{ role: 'user', content: text }], images: await Promise.all(images.map(b64)) });
 
   /* כניסה */
+  // האם פונקציית השאלות מותקנת ויש לה מפתח. בקשה ריקה נדחית ב-400 בלי לנצל מכסה
+  const probe = async () => {
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(`${C.url}/functions/v1/ask`, { method: 'POST', signal: AbortSignal.timeout(4000), headers: { 'content-type': 'application/json', apikey: C.key, authorization: `Bearer ${session?.access_token}` }, body: '{}' });
+      return r.status === 400;
+    } catch { return false; }
+  };
   const script = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.body.append(s); });
   let opened = false;
   const open = async () => {
@@ -60,6 +68,7 @@ var Platform = { names: { a: '', b: '' }, db: null };
     home = data.household_id; Platform.names = { a: data.households.name_a, b: data.households.name_b };
     document.querySelectorAll('[data-n]').forEach(e => { e.textContent = Platform.names[e.dataset.n]; });
     Platform.version = C.version;
+    Platform.ai = await probe();
     for (const f of ['engine.js', 'app.js', 'guide.js', 'flow.js', 'plan.js', 'actions.js', 'messages.js', 'decide.js', 'doc.js', 'biz.js', 'terms.js']) await script(f);
     live(); $('gate').remove();
   };
