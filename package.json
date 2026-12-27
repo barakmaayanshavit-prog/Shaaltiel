@@ -1,0 +1,16 @@
+{
+  "name": "tax-ledger",
+  "version": "1.5.2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs --check && node --test tests/*.test.mjs",
+    "monthly": "node scripts/monthly.mjs",
+    "build:claude": "node scripts/build.mjs --claude",
+    "build:local": "node scripts/build.mjs --local"
+  }
+}

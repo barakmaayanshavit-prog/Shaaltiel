@@ -1,0 +1,8 @@
+project_id = "tax-ledger"
+
+[auth]
+enable_signup = false
+
+[functions.ask]
+# הזהות נבדקת בתוך הפונקציה, מול שרת ההזדהות
+verify_jwt = false

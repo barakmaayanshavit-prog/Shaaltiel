@@ -1,0 +1,16 @@
+name: בדיקת כללים חודשית
+on:
+  schedule: [{ cron: '23 7 3 * *' }]
+  workflow_dispatch:
+permissions: { contents: read, issues: write }
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: |
+          npm run --silent monthly > report.md
+          gh issue create --title "בדיקת כללים $(date +%m/%Y)" --body-file report.md
+        env: { GH_TOKEN: '${{ github.token }}' }

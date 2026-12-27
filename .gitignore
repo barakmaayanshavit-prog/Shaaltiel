@@ -1,0 +1,8 @@
+dist/
+node_modules/
+.env*
+*.local.sql
+tax-ledger-*.json
+.DS_Store
+dist-claude/
+dist-local/
