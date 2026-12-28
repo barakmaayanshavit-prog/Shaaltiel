@@ -46,12 +46,10 @@ let track = null;
 const route = () => {
   let v = location.hash.slice(1); if (v === 'main') return;
   v = OLD[v] || v;
-  if (!v) { try { v = localStorage.getItem('shraga-track') || ''; } catch {} } // מי שחוזר ממשיך במסלול שלו
   const first = v === 'start' || !VIEWS.includes(v);
   $('v-start').hidden = !first; $('sub').hidden = first; document.body.classList.toggle('st', first);
   if (first) { VIEWS.forEach(k => $('v-' + k).hidden = true); track = null; ['tax', 'biz'].forEach(k => $('go-' + k).removeAttribute('aria-current')); $('go-home').setAttribute('aria-current', 'page'); drawHead(); return; }
   $('go-home').removeAttribute('aria-current');
-  try { localStorage.setItem('shraga-track', v.startsWith('tax') ? 'tax-steps' : 'biz-home'); } catch {}
   if (!location.hash) try { history.replaceState(null, '', '#' + v); } catch {}
   const t = v.split('-')[0];
   VIEWS.forEach(k => $('v-' + k).hidden = k !== v);

@@ -76,7 +76,7 @@ var Platform = { names: { a: '', b: '' }, db: null };
     e.preventDefault(); $('g-go').disabled = true; msg('');
     const { error } = await sb.auth.signInWithPassword({ email: $('g-mail').value.trim(), password: $('g-pass').value });
     $('g-go').disabled = false; $('g-pass').value = '';
-    if (error) msg(error.status === 400 ? 'האימייל או הסיסמה לא נכונים.' : 'הכניסה נכשלה. בדקו חיבור ונסו שוב.'); else open();
+    if (error) msg(error.status === 400 ? 'האימייל או הסיסמה לא נכונים.' : 'הכניסה נכשלה. בדקו חיבור ונסו שוב.'); else { history.replaceState(null, '', '#start'); open(); }
   };
   $('out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && opened) location.reload(); });
