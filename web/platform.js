@@ -65,6 +65,7 @@ var Platform = { names: { a: '', b: '' }, db: null };
     if (opened) return; opened = true; msg('טוען…'); $('gfields').hidden = true;
     const { data, error } = await sb.from('members').select('household_id, households(name_a, name_b)').maybeSingle();
     if (error || !data) { opened = false; msg(error ? 'לא הצלחנו לטעון את הנתונים. בדקו חיבור ורעננו. אם המאגר לא היה פעיל שבוע, ייתכן ש-Supabase השהה אותו.' : 'לחשבון הזה אין גישה. אם זה חשבון ניסיון, ייתכן שהתקופה הסתיימה.'); $('gfields').hidden = false; return; }
+    history.replaceState(null, '', '#start'); // כל פתיחה מתחילה בדף הבית, גם מקישור שמור
     home = data.household_id; Platform.names = { a: data.households.name_a, b: data.households.name_b };
     document.querySelectorAll('[data-n]').forEach(e => { e.textContent = Platform.names[e.dataset.n]; });
     Platform.version = C.version;
@@ -76,7 +77,7 @@ var Platform = { names: { a: '', b: '' }, db: null };
     e.preventDefault(); $('g-go').disabled = true; msg('');
     const { error } = await sb.auth.signInWithPassword({ email: $('g-mail').value.trim(), password: $('g-pass').value });
     $('g-go').disabled = false; $('g-pass').value = '';
-    if (error) msg(error.status === 400 ? 'האימייל או הסיסמה לא נכונים.' : 'הכניסה נכשלה. בדקו חיבור ונסו שוב.'); else { history.replaceState(null, '', '#start'); open(); }
+    if (error) msg(error.status === 400 ? 'האימייל או הסיסמה לא נכונים.' : 'הכניסה נכשלה. בדקו חיבור ונסו שוב.'); else open();
   };
   $('out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.reload(); };
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && opened) location.reload(); });
