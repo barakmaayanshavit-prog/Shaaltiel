@@ -64,7 +64,7 @@ var Platform = { names: { a: '', b: '' }, db: null };
   const open = async () => {
     if (opened) return; opened = true; msg('טוען…'); $('gfields').hidden = true;
     const { data, error } = await sb.from('members').select('household_id, households(name_a, name_b)').maybeSingle();
-    if (error || !data) { opened = false; msg(error ? 'לא הצלחנו לטעון את הנתונים. בדקו חיבור ורעננו. אם המאגר לא היה פעיל שבוע, ייתכן ש-Supabase השהה אותו.' : 'החשבון הזה עוד לא שויך למשק הבית. מריצים את supabase/setup.sql.'); $('gfields').hidden = false; return; }
+    if (error || !data) { opened = false; msg(error ? 'לא הצלחנו לטעון את הנתונים. בדקו חיבור ורעננו. אם המאגר לא היה פעיל שבוע, ייתכן ש-Supabase השהה אותו.' : 'לחשבון הזה אין גישה. אם זה חשבון ניסיון, ייתכן שהתקופה הסתיימה.'); $('gfields').hidden = false; return; }
     home = data.household_id; Platform.names = { a: data.households.name_a, b: data.households.name_b };
     document.querySelectorAll('[data-n]').forEach(e => { e.textContent = Platform.names[e.dataset.n]; });
     Platform.version = C.version;
