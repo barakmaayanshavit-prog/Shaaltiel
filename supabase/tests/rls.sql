@@ -43,6 +43,12 @@ select pg_temp.eq((select count(*) from public.households),1,'ניסיון רו�
 select pg_temp.eq((select count(*) from public.documents),0,'ניסיון לא רואה נתונים של אחרים');
 insert into public.documents (household_id, collection, id, data) values ('00000000-0000-0000-0000-0000000000ff','tasks','d1','{}');
 select pg_temp.fails($$update public.members set expires_at = null$$);
+-- עדכון ומחיקה של ״הכול״ בחשבון הניסיון לא נוגעים במשק בית אחר
+update public.documents set data='{"trial":true}'; delete from public.documents;
+select pg_temp.fails($$insert into public.documents (household_id,collection,id,data) values (current_setting('test.h1')::uuid,'tasks','x','{}')$$);
+reset role;
+select pg_temp.eq((select count(*) from public.documents where household_id = current_setting('test.h1')::uuid and data='{"done":true}'),1,'הנתונים של המשפחה לא השתנו');
+set role authenticated;
 reset role; update public.members set expires_at = now() - interval '1 minute' where user_id = '00000000-0000-0000-0000-00000000000d'; set role authenticated;
 select pg_temp.eq((select count(*) from public.documents)+(select count(*) from public.households)+(select count(*) from public.members),0,'אחרי התפוגה אין גישה');
 select pg_temp.fails($$insert into public.documents (household_id,collection,id,data) values ('00000000-0000-0000-0000-0000000000ff','tasks','d2','{}')$$);
