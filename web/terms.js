@@ -94,7 +94,7 @@ addEventListener('scroll', () => { if (tipB && innerWidth > 640) closeTip(); }, 
 $('tipx').onclick = () => { const b = tipB; closeTip(); b?.focus(); };
 /* מילון מלא */
 const drawGl = () => { const q = $('glq').value.trim(), l = TERMS.filter(t => !q || t.slice(0, 4).join(' ').includes(q)).sort((a, b) => a[1].localeCompare(b[1], 'he')); $('gll').innerHTML = l.map(t => `<li>${termHtml(t)}</li>`).join('') || '<li>לא נמצא מונח כזה. אפשר לשאול את שאלתיאל.</li>'; };
-$('glo').onclick = () => { $('glq').value = ''; drawGl(); $('gl').showModal(); };
+$('glo').onclick = $('glo2').onclick = () => { $('glq').value = ''; drawGl(); $('gl').showModal(); };
 $('glq').oninput = drawGl; $('glx').onclick = () => $('gl').close();
 $('gl').onclick = e => { if (e.target === $('gl')) $('gl').close(); };
 const watcher = new MutationObserver(() => { cancelAnimationFrame(watcher.f); watcher.f = requestAnimationFrame(() => { watcher.disconnect(); if (tipB && !tipB.isConnected) closeTip(); annotate(); watcher.observe($('main'), { childList: true, subtree: true, characterData: true }); }); });

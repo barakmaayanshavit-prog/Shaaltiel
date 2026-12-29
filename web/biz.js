@@ -200,13 +200,21 @@ if ($('bk-load')) $('bk-load').onchange = async e => {
   } catch { say('הקובץ אינו גיבוי תקין של האתר.', 1); }
 };
 
+/* מעבר בין טלפון למסך רחב, גם באמצע עבודה. שדות שהוקלדו לא נבנים מחדש */
+const fit = () => {
+  document.querySelectorAll('[data-m]').forEach(e => { e.dataset.w ??= e.textContent; e.textContent = phone.matches ? e.dataset.m : e.dataset.w; }); // נוסח קצר לטלפון
+  folds();
+  const v = document.querySelector('meta[name=viewport]'), c = v.content.replace(',viewport-fit=cover', ''); v.content = c + (phone.matches ? ',viewport-fit=cover' : '');
+};
+phone.addEventListener('change', () => { fit(); if (track) { drawSub(track); markSub(VIEWS.find(k => !$('v-' + k).hidden)); } drawTasks(); });
+
 /* הפעלה */
 const redraw = { entries: () => { drawVat(); drawRep(); drawDrafts(); }, years: () => dirty ? drawYears() : loadY(), tasks: drawTasks, biz: () => { if (!pDirty) loadP(); loadBr(); loadAg(); drawDoc(); drawRep(); drawTasks(); }, drafts: drawDrafts };
 const boot = d => {
   const age = -daysTo(RATES.checked);
   $('ver').textContent = `גרסה ${Platform.version}. הכללים נבדקו ב-${show(RATES.checked)}. שנים שלא אומתו לא מחושבות.`;
   if (age > 45) { $('stale').hidden = false; $('stale').textContent = `הכללים לא נבדקו כבר ${age} ימים. לפני דיווח, לאמת שיעורים ומועדים.`; }
-  resetF(); loadY(); loadP();
+  fit(); resetF(); loadY(); loadP();
   if (d?.f) { sel = d.sel; loadY(); Object.assign(typed, d.typed); Object.assign(cur, d.cur); Object.assign(deep, d.deep); drawTasks(); Object.entries(d.f).forEach(([i, v]) => { const e = $(i); if (e) typeof v === 'boolean' ? e.checked = v : e.value = v; }); editing = d.editing; dirty = d.dirty; pDirty = d.pDirty; $('ftitle').textContent = editing ? 'עריכת חשבונית' : 'חשבונית חדשה'; $('fcancel').hidden = !editing; drawRes(); drawP(); }
   if (Platform.local) { document.querySelectorAll('.web').forEach(x => { x.hidden = true; }); $('qgo').textContent = 'העתקה לשאלתיאל'; $('asks').textContent = 'כותבים שאלה ומעתיקים. ההעתקה כוללת את תמצית הנתונים שלכם. מדביקים בפרויקט ״שאלתיאל״ בחשבון Claude שלכם.'; }
   else if (manual()) { document.querySelectorAll('.web').forEach(x => { x.hidden = true; }); $('qgo').textContent = 'העתקה ל-Claude'; $('asks').innerHTML = '<strong>תשובות באתר לא פעילות כרגע.</strong> כותבים שאלה, מעתיקים ומדביקים בשיחה חדשה ב-<a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>. ההעתקה כוללת את תמצית הנתונים שלכם.'; }

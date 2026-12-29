@@ -12,8 +12,27 @@ const store = { entries: {}, years: {}, tasks: {}, biz: {}, drafts: {} };
 let db = null, editing = null, sel = { y: 2020, p: 'self' }, dirty = false;
 const PEOPLE = { self: Platform.names.a, spouse: Platform.names.b };
 
+/* טלפון: אותם מסכים, קצרים יותר. מעל 640 שום דבר כאן לא פועל */
+const phone = matchMedia('(max-width:640px)');
+const FOLD = { go: 'איך עוברים בין המסלולים?', own: 'משימות נוספות', inv: 'המסמך הרשמי יוצא רק מתוכנה רשומה. איך זה עובד?', doc: 'כך ייראה המסמך', when: 'איזה מסמך מתי', calc: 'איך מחשבים?', close: 'איך סוגרים תקופה, ב-4 צעדים', year: 'במהלך השנה', ask: 'סיכום לחוות דעת נוספת (לא חובה)', ver: 'גיבוי וגרסה' };
+// הטקסט לא נמחק: האלמנטים עצמם עוברים לתוך details, וחוזרים למקומם במסך רחב
+const folds = () => {
+  const f = document.activeElement;
+  for (const k of Object.keys(FOLD)) {
+    const id = 'mf-' + k, box = $(id);
+    if (!phone.matches) { if (box) { box.firstElementChild.remove(); box.replaceWith(...box.childNodes); } continue; }
+    if (box) continue;
+    const els = [...document.querySelectorAll(`[data-f="${k}"]`)]; if (!els.length) continue;
+    if (k === 'ver' && els[0].nextElementSibling) els.push(els[0].nextElementSibling);
+    const d = document.createElement('details'), s = document.createElement('summary'); d.id = id; d.className = 'acc mf'; s.textContent = k !== 'ver' ? FOLD[k] : $('out') ? 'גיבוי, גרסה ויציאה' : $('bk-save') ? FOLD[k] : 'גרסה';
+    els[0].before(d); d.append(s, ...els);
+  }
+  if (f?.isConnected && f !== document.activeElement) f.focus({ preventScroll: true });
+};
+
 /* מועדים */
 const dl = [];
+let nextDl = null;
 for (let y = 2020; y <= 2026; y++) dl.push(['tax', `${y + 6}-12-31`, `סגירת בקשות ההחזר ל-${y}`, 'אחרי המועד אי אפשר לבקש החזר על השנה הזו.']);
 dl.push(['biz', '2026-12-31', 'הפקדות לפנסיה ולהשתלמות, אם הייתה הכנסה כעצמאית ב-2026', 'הכסף צריך להיקלט בקופה עד המועד.']);
 for (let y = now.getFullYear(); y < now.getFullYear() + 2; y++) for (let m = 1; m <= 11; m += 2) {
@@ -25,6 +44,7 @@ for (let y = now.getFullYear(); y < now.getFullYear() + 2; y++) dl.push(['biz', 
 const mine = d => d[0] !== 'biz' || !store.biz.profile?.start || d[1] > store.biz.profile.start && !(d[2].includes('1301') && +d[1].slice(0, 4) <= +store.biz.profile.start.slice(0, 4));
 const drawDeadlines = track => {
   const next = dl.filter(d => d[0] === track && d[1] >= today && mine(d)).map(d => d.slice(1)).sort((x, y) => x[0] < y[0] ? -1 : 1), span = 370, pos = d => (d / span * 100).toFixed(2);
+  nextDl = next[0];
   $('days').textContent = daysTo(next[0][0]);
   $('what').textContent = `ימים עד ${next[0][1]}, ${show(next[0][0])}`;
   $('dl-' + track).innerHTML = next.slice(0, 5).map(d => `<li><b class="n">${show(d[0])}</b><strong>${d[1]}</strong><p class="soft">${d[2]}</p></li>`).join('');
@@ -43,6 +63,30 @@ const TRACKS = {
 const OLD = { vat: 'biz-book', years: 'tax-years', today: 'tax-steps', tasks: 'tax-steps' };
 const VIEWS = Object.values(TRACKS).flat().map(v => v[0]);
 let track = null;
+/* בטלפון: שלושה פריטים עיקריים בעסק, והשאר תחת "עוד" */
+const MAIN = { biz: { 'biz-home': 'התמונה המלאה', 'biz-open': 'שלב אחר שלב', 'biz-invoices': 'חשבוניות' } };
+const drawSub = t => {
+  const a = (k, l) => `<a href="#${k}">${l}</a>`, m = phone.matches && MAIN[t];
+  $('sub').innerHTML = !m ? TRACKS[t].map(x => a(...x)).join('') : Object.entries(m).map(x => a(...x)).join('') + `<button type="button" id="sub-m" aria-expanded="false" aria-controls="sub-x">עוד</button><div id="sub-x" hidden>${TRACKS[t].filter(([k]) => !m[k]).map(x => a(...x)).join('')}</div>`;
+};
+const markSub = v => {
+  document.querySelectorAll('#sub a').forEach(x => x.hash === '#' + v ? (x.setAttribute('aria-current', 'page'), phone.matches || x.scrollIntoView({ block: 'nearest', inline: 'nearest' })) : x.removeAttribute('aria-current'));
+  $('sub-m')?.classList.toggle('on', !!document.querySelector('#sub-x [aria-current]'));
+};
+const more = on => { if ($('sub-m')) { $('sub-x').hidden = !on; $('sub-m').setAttribute('aria-expanded', String(on)); } };
+document.addEventListener('click', e => more(!!e.target.closest?.('#sub-m') && $('sub-x').hidden));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('sub-x')?.hidden === false) { more(false); $('sub-m').focus(); } });
+// dp = שלב פתוח ככרטיס, dk = יש פס פעולה מעל הסרגל התחתון
+const dock = () => {
+  const v = VIEWS.find(k => !$('v-' + k).hidden), step = (v === 'tax-steps' || v === 'biz-open') && deep[track];
+  document.body.classList.toggle('dp', phone.matches && !!step); document.body.classList.toggle('dk', phone.matches && !!(step || ['biz-invoices', 'biz-book', 'tax-years'].includes(v)));
+};
+const drawTag = () => {
+  const left = track === 'biz' ? bizLeft().l.length : 0, y = nextDl?.[1].match(/^סגירת בקשות ההחזר ל-(\d+)$/)?.[1], n = nextDl ? daysTo(nextDl[0]) : 0, d = n === 0 ? 'היום' : n === 1 ? 'יום אחד' : n + ' ימים';
+  $('tag').hidden = !track; $('glo2').hidden = !!track; if (!track) return;
+  $('tag').textContent = left ? (left === 1 ? 'נשאר שלב אחד' : `נשארו ${left} שלבים`) : y ? `${d} ל-${y}` : `${d}${n ? ' עד' : ','} ${show(nextDl[0])}`;
+  $('tag').title = left ? '' : nextDl[1];
+};
 const route = () => {
   let v = location.hash.slice(1); if (v === 'main') return;
   v = OLD[v] || v;
@@ -55,11 +99,10 @@ const route = () => {
   VIEWS.forEach(k => $('v-' + k).hidden = k !== v);
   if (t !== track) {
     track = t; drawDeadlines(t);
-    $('sub').innerHTML = TRACKS[t].map(([k, l]) => `<a href="#${k}">${l}</a>`).join('');
+    drawSub(t);
     ['tax', 'biz'].forEach(k => k === t ? $('go-' + k).setAttribute('aria-current', 'true') : $('go-' + k).removeAttribute('aria-current'));
   }
-  document.querySelectorAll('#sub a').forEach(x => x.hash === '#' + v ? (x.setAttribute('aria-current', 'page'), x.scrollIntoView({ block: 'nearest', inline: 'nearest' })) : x.removeAttribute('aria-current'));
-  drawHead();
+  markSub(v); drawHead();
 };
 addEventListener('hashchange', route);
 document.querySelectorAll('a[href="#start"]').forEach(a => a.addEventListener('click', () => setTimeout(() => scrollTo(0, 0), 30)));
@@ -146,7 +189,7 @@ $('list').onclick = async e => {
 $('csv').onclick = async () => {
   const cols = ['type', 'date', 'party', 'doc_no', 'net', 'vat', 'allocation_no', 'vat_share', 'cat', 'it_pct'];
   const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v) && isNaN(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  try { await navigator.clipboard.writeText([cols.join(','), ...inPeriod().map(r => cols.map(c => cell(r[c])).join(','))].join('\n')); say('הועתק. אפשר להדביק לקובץ או להודעה ליועץ.'); } catch { say('ההעתקה נחסמה בדפדפן.', 1); }
+  try { await navigator.clipboard.writeText([cols.join(','), ...inPeriod().map(r => cols.map(c => cell(r[c])).join(','))].join('\n')); say('הועתק. אפשר להדביק לקובץ או להודעה ליועץ.'); if (phone.matches) toast('הועתק.', null); } catch { say('ההעתקה נחסמה בדפדפן.', 1); }
 };
 
 /* שנים */
@@ -170,8 +213,8 @@ const drawYears = () => {
   let h = '';
   for (let y = 2020; y <= 2026; y++) h += `<tr><td class="n">${y}</td>` + Object.keys(PEOPLE).map(p => {
     const d = store.years[`${y}-${p}`], r = d && calc(d, y, p), t = !d ? 'למילוי' : r.stop ? 'חסר נתון' : `${verdict(r)} ${money(Math.abs(r.bal))}`;
-    return `<td><button type="button" data-y="${y}" data-p="${p}" aria-label="${esc(PEOPLE[p])} ${y}" aria-pressed="${sel.y === y && sel.p === p}">${t}</button></td>`;
-  }).join('') + `<td class="${y === 2020 ? 'err' : ''} n">31.12.${y + 6}</td></tr>`;
+    return `<td><button type="button" data-y="${y}" data-p="${p}" aria-label="${esc(PEOPLE[p])} ${y}" aria-pressed="${sel.y === y && sel.p === p}"><span class="mb">${esc(PEOPLE[p])}</span>${t}</button></td>`;
+  }).join('') + `<td class="${y === 2020 ? 'err' : ''} n"><span class="mb">החזר עד </span>31.12.${y + 6}</td></tr>`;
   $('yt').innerHTML = h;
 };
 const drawRes = () => {

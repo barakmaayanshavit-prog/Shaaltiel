@@ -26,13 +26,14 @@ const needHtml = id => {
 };
 const answers = id => { const q = NEED[id][2], a = needA(id); return q ? q.map((x, n) => a[n] ? `${x[0]} ${a[n] === 'y' ? 'כן' : 'לא'}` : '').filter(Boolean).join('\n') : ''; };
 const skipped = id => { const q = NEED[id][2], a = needA(id); return !!q && q.every((_, n) => a[n] === 'n'); };
+const linksHtml = s => `<details class="acc" id="lk-${s.id}"><summary>קישורים רשמיים</summary><div class="row">${s.links.map(x => `<a class="btn" href="${x[1]}">${x[0]}</a>`).join('')}</div></details>`;
 const stepHtml = (t, s) => {
-  const id = s.id, l = STEPS[t], n = l.indexOf(s), d = isDone(id);
-  return `<button type="button" class="back" data-back="${t}">כל השלבים</button><p class="soft">שלב ${n + 1} מתוך ${l.length}${d ? ', הושלם' : ''}</p><h3 tabindex="-1" id="h-${t}">${s.title}</h3><p class="goal">${s.goal}</p>` + needHtml(id) + factsHtml(id) + (id === 'o10' ? '' : decideHtml(id)) +
-    (s.links && t === 'tax' ? `<div class="row">${s.links.map((x, k) => `<a class="btn ${k ? '' : 'pri'}" href="${x[1]}">${x[0]}</a>`).join('')}</div>` : '') +
+  const id = s.id, l = STEPS[t], n = l.indexOf(s), d = isDone(id), m = phone.matches;
+  return (m ? '' : `<button type="button" class="back" data-back="${t}">כל השלבים</button><p class="soft">שלב ${n + 1} מתוך ${l.length}${d ? ', הושלם' : ''}</p>`) + `<h3 tabindex="-1" id="h-${t}">${s.title}</h3><p class="goal">${s.goal}</p>` + needHtml(id) + factsHtml(id) + (id === 'o10' ? '' : decideHtml(id)) +
+    (s.links && t === 'tax' && !m ? `<div class="row">${s.links.map((x, k) => `<a class="btn ${k ? '' : 'pri'}" href="${x[1]}">${x[0]}</a>`).join('')}</div>` : '') +
     (s.form && s.form !== 'rt' && (s.form !== 'ag' || walk(id).w.has === 'n') ? `<div data-slot="${s.form}"></div>` : '') + (s.extra ? s.extra() : '') + actList(id) + (id === 'o10' ? decideHtml(id) : '') + (s.form === 'rt' ? '<div data-slot="rt"></div>' : '') +
     (s.fields ? `<details class="acc" id="a-${id}"><summary>מה כותבים בכל שדה בטופס</summary><dl>${s.fields().map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1]).replace(MISS, go('o8', 'להשלמה בפרטי העסק'))}</dd></div>`).join('')}</dl><button type="button" data-cf="${id}">העתקת הטבלה</button></details>` : '') +
-    (s.links && t === 'biz' ? `<details class="acc" id="lk-${id}"><summary>קישורים רשמיים</summary><div class="row">${s.links.map(x => `<a class="btn" href="${x[1]}">${x[0]}</a>`).join('')}</div></details>` : '') +
+    (s.links && (m || t === 'biz') ? linksHtml(s) : '') +
     (s.auto ? `<details class="acc" id="au-${id}"><summary>${s.auto[0][0].startsWith('הוראה') ? 'רשות: שעוזר AI בדפדפן ימלא במקומכם' : 'רשות: סיכום מוכן לחוות דעת נוספת'}</summary>${s.auto[0][0].startsWith('הוראה') ? '<p class="soft">רק למי שיש עוזר AI שמחובר לדפדפן, כמו Claude בכרום. מדביקים לו את ההוראה. הוא ממלא, ואתם מתחברים, בודקים ושולחים.</p>' : ''}<div class="row">${s.auto.map((a, k) => `<button type="button" data-au="${id}" data-n1="${k}">${a[0]}</button>`).join('')}</div></details>` : '') +
     (s.check ? evidence(s) : '') +
     footHtml(t, id);
@@ -45,11 +46,12 @@ const drawSteps = t => {
   box.className = 'flow' + (deep[t] ? ' deep' : '');
   box.innerHTML = `<nav class="list" aria-label="שלבים"><p><strong>${done} מתוך ${l.length} הושלמו</strong></p><div class="prog"><i style="width:${done / l.length * 100}%"></i></div><ol>${l.map((s, n) => {
     const v = store.tasks[s.id]?.log?.[0]?.v?.verdict, st = !isDone(s.id) && waiting(s.id) ? 'מחכה לתשובה' : isDone(s.id) ? (skipped(s.id) && NEED[s.id][0] === 'maybe' ? 'לא נוגע לכם' : 'הושלם') : v === 'ok' ? 'נבדק, מחכה לסימון' : v !== 'answer' && VERD[v] || (skipped(s.id) && NEED[s.id][0] === 'maybe' ? 'לא נוגע לכם' : PLAN[s.id] ? `בערך ${dur(PLAN[s.id].work)}` : KIND[NEED[s.id][0]]);
-    return `<li><button type="button" data-to="${s.id}" ${s.id === id ? 'aria-current="step"' : ''} class="${isDone(s.id) ? 'done' : ''}"><i aria-hidden="true">${isDone(s.id) ? '✓' : n + 1}</i><span>${s.title}${st ? `<small class="${!isDone(s.id) && v === 'problem' ? 'err' : ''}">${st}</small>` : ''}</span></button></li>`; }).join('')}</ol></nav><article class="step">${stepHtml(t, STEP[id])}</article>`;
+    return `<li><button type="button" data-to="${s.id}" ${s.id === id ? 'aria-current="step"' : ''} class="${isDone(s.id) ? 'done' : ''}"><i aria-hidden="true">${isDone(s.id) ? '✓' : n + 1}</i><span>${s.title}${st ? `<small class="${!isDone(s.id) && v === 'problem' ? 'err' : ''}">${st}</small>` : ''}</span></button></li>`; }).join('')}</ol></nav>${phone.matches ? `<div class="pg"><strong>${l.indexOf(STEP[id]) + 1} מתוך ${l.length}</strong><span class="prog" role="img" aria-label="${done} מתוך ${l.length} הושלמו"><i style="width:${done / l.length * 100}%"></i></span><button type="button" class="lnk" data-back="${t}">כל השלבים</button></div>` : ''}<article class="step">${stepHtml(t, STEP[id])}</article>`;
   box.querySelectorAll('[data-slot]').forEach(x => x.append($(x.dataset.slot)));
   box.querySelectorAll('textarea[id^="t-"]').forEach(x => { x.value = typed[x.id] || ''; });
   opened.forEach(x => { if ($(x)) $(x).open = true; });
   if (fid && box.contains($(fid))) { $(fid).focus({ preventScroll: true }); if (pos != null && $(fid).tagName === 'TEXTAREA') $(fid).setSelectionRange(pos, pos); }
+  dock();
 };
 const openStep = id => {
   const t = trackOf(id), h = `#${t}-` + (t === 'tax' ? 'steps' : 'open'); cur[t] = id; deep[t] = true; errS[id] = ''; drawSteps(t);
@@ -75,7 +77,7 @@ $('main').addEventListener('click', async e => {
     const id = d.dn, l = STEPS[trackOf(id)], nx = l[l.indexOf(STEP[id]) + 1], was = isDone(id), old = { ...(store.tasks[id] || {}) };
     if (!was && openActs(id).length && !sure[id]) { sure[id] = true; drawTasks(); $('sure-' + id)?.focus({ preventScroll: true }); $('sure-' + id)?.scrollIntoView({ block: 'center' }); return; }
     const ai = { ...(old.ai || {}) }; if (!was) openActs(id).forEach(([, n]) => { ai[n] = true; }); delete sure[id];
-    const doc = { ...old, done: !was, ai }; delete doc.wait;
-    if (await save('tasks', id, doc) && !was) { const more = PLAN[id] && bizLeft(); if (PLAN[id] && !more.l.length) toHome(); else if (nx) openStep(nx.id); toast(!PLAN[id] ? 'השלב הושלם' : more.l.length ? `השלב הושלם. נשארו בערך ${dur(more.mins)} עבודה.` : 'סיימתם. העסק פתוח.', async () => { await save('tasks', id, { ...old, done: false }); openStep(id); }); }
+    const doc = { ...old, done: !was, ai }; delete doc.wait; if (phone.matches) cur[trackOf(id)] = id; // בטלפון הסימון לא מדפדף: נשארים בכרטיס
+    if (await save('tasks', id, doc) && !was) { const more = PLAN[id] && bizLeft(); if (PLAN[id] && !more.l.length) toHome(); else if (phone.matches) $('h-' + trackOf(id))?.focus({ preventScroll: true }); else if (nx) openStep(nx.id); toast(!PLAN[id] ? 'השלב הושלם' : more.l.length ? `השלב הושלם. נשארו בערך ${dur(more.mins)} עבודה.` : 'סיימתם. העסק פתוח.', async () => { await save('tasks', id, { ...old, done: false }); openStep(id); }); }
   }
 });
